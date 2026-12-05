@@ -7,7 +7,7 @@ export type StorySceneDef = {
   end: number;
 };
 
-export const STORY_DURATION = 12;
+export const STORY_DURATION = 15;
 export const WALK_STEPS = 6;
 export const WALK_END = 2.4;
 export const FACE_READY = WALK_END + 0.88;
@@ -237,11 +237,19 @@ export const ANIMAL_SPECS: readonly AnimalEntranceSpec[] = [
   { kind: "rabbit", startX: -3.9, endX: -0.88, startZ: 1.48, endZ: 1.32, groundOffset: -0.22, height: 0.72, mirror: false, enterAt: FACE_READY, arriveAt: 7.0, hops: 5 },
 ] as const;
 
+// Normal wingspan, same class as the dancing butterflies, so the finale never
+// reads as a giant insect suddenly filling the screen.
+export const HERO_BUTTERFLY_SIZE = 0.62;
+// Phase 1: the hero centres itself on the lens while still normal-sized.
+export const APPROACH_END = FINALE_START + 1.4;
+// Phase 2: from that centred spot it drifts in and slowly covers the whole frame.
+export const COVER_START = APPROACH_END;
+
 export function evaluateHeroButterflyProgress(t: number): {
   visible: boolean;
   enterProgress: number;
   approachProgress: number;
-  hoverProgress: number;
+  coverProgress: number;
   loopFade: number;
 } {
   const enterProgress = smoothRange(t, BUTTERFLIES_START + 1.2, FINALE_START - 0.7);
@@ -249,8 +257,10 @@ export function evaluateHeroButterflyProgress(t: number): {
   return {
     visible: t >= BUTTERFLIES_START + 1.2,
     enterProgress,
-    approachProgress: smoothRange(t, FINALE_START, FINALE_START + 0.75),
-    hoverProgress: smoothRange(t, FINALE_START + 0.65, FINALE_START + 1),
+    // Fly to the middle of the frame without changing size.
+    approachProgress: smoothRange(t, FINALE_START, APPROACH_END),
+    // Then grow gently until the held end frame is fully covered.
+    coverProgress: smoothRange(t, COVER_START, STORY_DURATION),
     loopFade,
   };
 }

@@ -7,6 +7,8 @@ import {
   WALK_END,
   FACE_READY,
   FINALE_START,
+  COVER_START,
+  HERO_BUTTERFLY_SIZE,
   WALK_LEG_SWING,
   WALK_DISTANCE,
   WALK_STEPS,
@@ -76,13 +78,23 @@ describe("3D Garden Story Timeline", () => {
     }
   });
 
-  it("starts the large butterfly camera transition immediately in the finale and keeps it covered", () => {
+  it("closes the story with a normal-sized butterfly that slowly covers the lens", () => {
+    expect(HERO_BUTTERFLY_SIZE).toBeLessThanOrEqual(0.65);
     expect(evaluateHeroButterflyProgress(4).visible).toBe(false);
     expect(evaluateHeroButterflyProgress(10.2).enterProgress).toBe(1);
+
+    // Nothing sudden at the very start of the finale: still normal-sized and still far away
     expect(evaluateHeroButterflyProgress(FINALE_START).approachProgress).toBe(0);
-    expect(evaluateHeroButterflyProgress(FINALE_START + 0.1).approachProgress).toBeGreaterThan(0);
-    expect(evaluateHeroButterflyProgress(FINALE_START + 0.75).approachProgress).toBe(1);
-    expect(evaluateHeroButterflyProgress(11.8).hoverProgress).toBe(1);
+    expect(evaluateHeroButterflyProgress(FINALE_START).coverProgress).toBe(0);
+    expect(evaluateHeroButterflyProgress(COVER_START).coverProgress).toBe(0);
+
+    // Halfway through the finale it is still only part-way across the frame
+    const mid = (COVER_START + STORY_DURATION) / 2;
+    expect(evaluateHeroButterflyProgress(mid).coverProgress).toBeLessThan(0.85);
+
+    // Fully covered exactly on the held end frame, then held
+    expect(evaluateHeroButterflyProgress(STORY_DURATION).approachProgress).toBe(1);
+    expect(evaluateHeroButterflyProgress(STORY_DURATION).coverProgress).toBe(1);
     expect(evaluateHeroButterflyProgress(STORY_DURATION).loopFade).toBe(1);
   });
 

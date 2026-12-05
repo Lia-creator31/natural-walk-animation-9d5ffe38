@@ -13,6 +13,7 @@ import {
   STORY_DURATION,
   BUTTERFLIES_START,
   FINALE_START,
+  HERO_BUTTERFLY_SIZE,
   WALK_DISTANCE,
   WALK_STEPS,
   STORY_SCENES,
@@ -263,10 +264,10 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
   addButterfly("red", 0.62, 8.7, [5.8, 4.6, -1.0], [1.8, 1.4, 1.2], [1.5, 0.65, 1.1], [0.42, 0.72, 0.48]);
   addButterfly("red", 0.56, 9.1, [-5.6, 4.8, -0.8], [-1.7, 1.5, 1.0], [1.6, 0.6, 1.0], [0.38, 0.68, 0.52]);
 
-  // Hero giant maroon-gold-blue butterfly for Scene 4 descent & Scene 5 full-frame finale
+  // Hero maroon-gold-blue butterfly (normal wingspan) for Scene 4 descent & Scene 5 lens cover
   const heroButterfly = addButterfly(
     "red",
-    1.05,
+    HERO_BUTTERFLY_SIZE,
     BUTTERFLIES_START + 1.2,
     [2.6, 5.5, -1.6],
     [0.2, 1.65, 1.4],
@@ -614,18 +615,25 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
         const swoopPos = new THREE.Vector3().lerpVectors(b.spawn, orbitCur, heroProg.enterProgress);
         swoopPos.y += Math.sin(heroProg.enterProgress * Math.PI) * 0.4;
 
-        const lensTarget = camera.position
+        const nearTarget = camera.position
           .clone()
-          .addScaledVector(fwd, 0.65)
+          .addScaledVector(fwd, 2.5)
           .add(new THREE.Vector3(0, -0.02, 0));
 
         if (heroProg.approachProgress > 0) {
-          b.group.position.lerpVectors(swoopPos, lensTarget, heroProg.approachProgress);
-          b.group.position.y += Math.sin(heroProg.approachProgress * Math.PI) * 0.42;
+          // Phase 1: centre on the lens at a normal size. Phase 2: grow steadily in place.
+          swoopPos.lerp(nearTarget, heroProg.approachProgress);
+          b.group.position.copy(swoopPos);
+          b.group.position.y += Math.sin(heroProg.approachProgress * Math.PI) * 0.22;
           flapSpeed = 10.5;
-          // Enlarge and open the wings until their opaque center covers any aspect ratio.
-          const coverScale = 1 + heroProg.hoverProgress * Math.max(12, camera.aspect * 12);
+          // Steady relative growth reads as a calm approach until only the opaque core
+          // of the artwork is left inside the frame, at any aspect ratio.
+          const coverEnd = 44 * Math.max(1, camera.aspect / 1.35);
+          const coverScale = Math.pow(coverEnd, heroProg.coverProgress);
           b.group.scale.setScalar(coverScale);
+          // Nudge the visible window onto the fully opaque core of the artwork so the
+          // held end frame keeps no transparent sliver of the garden.
+          b.group.position.y -= 0.014 * coverScale;
           faceWeight = heroProg.approachProgress;
         } else {
           b.group.position.copy(swoopPos);
@@ -644,10 +652,10 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
       b.tilt.rotation.x = THREE.MathUtils.lerp(-Math.PI / 2 + 0.55, -0.04, faceWeight);
 
       b.flapPhase += dt * flapSpeed;
-      const wingAngle =
-        b.isHero && heroProg.hoverProgress > 0.1
-          ? (1 - heroProg.hoverProgress) * (0.08 + 0.24 * Math.sin(b.flapPhase))
-          : 0.4 + 0.72 * Math.sin(b.flapPhase);
+      // Hero wings close smoothly with the cover instead of snapping shut.
+      const openAngle = 0.4 + 0.72 * Math.sin(b.flapPhase);
+      const closedAngle = (0.08 + 0.24 * Math.sin(b.flapPhase)) * (1 - heroProg.coverProgress);
+      const wingAngle = b.isHero ? lerp(openAngle, closedAngle, heroProg.coverProgress) : openAngle;
       b.left.rotation.y = wingAngle;
       b.right.rotation.y = -wingAngle;
     }
