@@ -36,3 +36,5 @@ use the editor.
 - The walking couple uses front-facing artwork (`couple-front-walking.webp`) with all four feet visible; legs are split at per-person UV seams in `WALK_LAYOUT`, so update those values whenever the artwork changes.
 - The camera never follows the mouse; pointer input is only used for taps, because the user wants the scene to stay still under mouse movement.
 - In development, use `window.__garden.seek(seconds)` to freeze the live timeline and `[data-scene-ready]` to wait for the first loaded frame, so visual checks reach reproducible poses without adding controls to the invitation.
+
+- Hold playback at the fully covered butterfly finale instead of looping, so a later page transition can reuse the opaque end frame.

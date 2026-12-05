@@ -7,16 +7,19 @@ export type StorySceneDef = {
   end: number;
 };
 
-export const STORY_DURATION = 18;
-export const WALK_STEPS = 4;
+export const STORY_DURATION = 12;
+export const WALK_STEPS = 6;
 export const WALK_END = 2.4;
+export const FACE_READY = WALK_END + 0.88;
+export const BUTTERFLIES_START = 7.2;
+export const FINALE_START = 10.8;
 
 export const STORY_SCENES: readonly StorySceneDef[] = [
   {
     id: 0,
     key: "walk",
-    label: "1. Berjalan 4 Langkah",
-    caption: "Pengantin berjalan 4 langkah menghadap ke depan menyusuri jalan taman mawar",
+    label: "1. Berjalan 6 Langkah",
+    caption: "Pengantin berjalan 6 langkah menghadap ke depan menyusuri jalan taman mawar",
     start: 0,
     end: WALK_END,
   },
@@ -24,32 +27,32 @@ export const STORY_SCENES: readonly StorySceneDef[] = [
     id: 1,
     key: "face",
     label: "2. Berhadapan",
-    caption: "Keduanya berhenti setelah 4 langkah lalu saling berhadapan di tengah taman",
+    caption: "Keduanya berhenti setelah 6 langkah lalu saling berhadapan di tengah taman",
     start: WALK_END,
-    end: 6.8,
+    end: FACE_READY,
   },
   {
     id: 2,
     key: "animals",
     label: "3. Hewan Berdatangan",
     caption: "Kijang, kelinci, dan tupai berdatangan mengelilingi pengantin yang saling berhadapan",
-    start: 6.8,
-    end: 11.4,
+    start: FACE_READY,
+    end: BUTTERFLIES_START,
   },
   {
     id: 3,
     key: "butterflies",
     label: "4. Kupu-Kupu Menari",
     caption: "Kupu-kupu biru dan merah-emas bermunculan lalu menari di udara",
-    start: 11.4,
-    end: 15.2,
+    start: BUTTERFLIES_START,
+    end: FINALE_START,
   },
   {
     id: 4,
     key: "finale",
     label: "5. Penutup",
     caption: "Kupu-kupu utama terbang mendekati kamera sebagai penutup kisah",
-    start: 15.2,
+    start: FINALE_START,
     end: STORY_DURATION,
   },
 ] as const;
@@ -97,7 +100,7 @@ export type CoupleTimelineState = {
   facingScaleY: number;
 };
 
-export const WALK_FOOT_LIFT = 0.035;
+export const WALK_FOOT_LIFT = 0.045;
 export const WALK_BODY_RISE = 0.006;
 export const WALK_WEIGHT_SHIFT = 0.005;
 export const WALK_LEG_SWING = 0.004;
@@ -150,10 +153,10 @@ export function evaluateWalkingVertex(u: number, v: number, t: number) {
 }
 
 export function evaluateCoupleState(t: number): CoupleTimelineState {
-  // Scene 1 (0 - 4.8s): exactly 8 natural grounded footsteps facing forward along the stone path
+  // Scene 1 (0 - 2.4s): exactly 6 natural grounded footsteps facing forward along the stone path
   const rawStepProgress = clamp01(t / WALK_END);
   const stepCount = rawStepProgress * WALK_STEPS;
-  // Monotonic forward travel with subtle push-off cadence on each of the 8 steps
+  // Monotonic forward travel with subtle push-off cadence on each of the 6 steps
   const walkProgress = rawStepProgress;
   const walkZ = lerp(-WALK_DISTANCE, 0, walkProgress);
 
@@ -166,7 +169,7 @@ export function evaluateCoupleState(t: number): CoupleTimelineState {
   // Perspective ground slope along the stone path so shoes stay planted at every step
   const pathSlopeY = 0;
 
-  // Scene 2 (4.8 - 6.8s): stop cleanly after step 8, then gently pivot inward to face each other
+  // Scene 2 (2.4 - 3.28s): stop cleanly after step 6, then gently pivot inward to face each other
   const turnP = smoothRange(t, WALK_END + 0.08, WALK_END + 0.88);
   const settleWave = Math.sin(smoothRange(t, WALK_END + 0.75, WALK_END + 1.45) * Math.PI) * 0.008;
 
@@ -197,7 +200,7 @@ export function evaluateCameraState(t: number, reducedMotion: boolean): CameraTi
   const pZoomStart = smoothRange(t, 0, WALK_END);
   // Scene 2 -> 3: gently framing the arriving animals while keeping the zoomed-in feel,
   // then staying steady through Scene 4 & 5 without any additional zoom at the end
-  const pAnimals = smoothRange(t, 6.6, 11.2);
+  const pAnimals = smoothRange(t, FACE_READY, BUTTERFLIES_START);
 
   const zOffset = lerp(1.35, -1.25, pZoomStart) + lerp(0, 0.35, pAnimals);
   const y = lerp(0.18, 0.04, pZoomStart) + lerp(0, 0.1, pAnimals);
@@ -222,16 +225,16 @@ export type AnimalEntranceSpec = {
 };
 
 export const ANIMAL_SPECS: readonly AnimalEntranceSpec[] = [
-  // Animals enter once the couple has stopped and turned to face each other (t >= 6.4s)
+  // Every animal starts arriving as soon as the inward turn finishes.
   // Fawns planted squarely on the sunlit background lawn with all four hooves visible
-  { kind: "fawn", startX: -7.4, endX: -2.75, startZ: 0.95, endZ: 0.85, groundOffset: -0.3, height: 1.82, mirror: false, enterAt: 6.4, arriveAt: 9.0, hops: 0 },
-  { kind: "rabbit", startX: 7.0, endX: 1.92, startZ: 1.3, endZ: 1.18, groundOffset: -0.26, height: 0.82, mirror: true, enterAt: 6.6, arriveAt: 8.8, hops: 5 },
-  { kind: "rabbit", startX: -7.0, endX: -1.82, startZ: 1.3, endZ: 1.18, groundOffset: -0.26, height: 0.84, mirror: false, enterAt: 7.0, arriveAt: 9.2, hops: 5 },
-  { kind: "fawn", startX: 7.6, endX: 2.85, startZ: 0.92, endZ: 0.82, groundOffset: -0.3, height: 1.74, mirror: true, enterAt: 7.3, arriveAt: 10.0, hops: 0 },
-  { kind: "squirrel", startX: 7.5, endX: 3.85, startZ: 1.32, endZ: 1.22, groundOffset: -0.3, height: 0.84, mirror: true, enterAt: 7.7, arriveAt: 10.0, hops: 6 },
-  { kind: "rabbit", startX: -7.1, endX: -3.78, startZ: 1.35, endZ: 1.25, groundOffset: -0.3, height: 0.8, mirror: false, enterAt: 8.0, arriveAt: 10.2, hops: 4 },
-  { kind: "rabbit", startX: 6.8, endX: 0.96, startZ: 1.45, endZ: 1.3, groundOffset: -0.22, height: 0.72, mirror: true, enterAt: 8.4, arriveAt: 10.6, hops: 5 },
-  { kind: "rabbit", startX: -6.6, endX: -0.88, startZ: 1.48, endZ: 1.32, groundOffset: -0.22, height: 0.72, mirror: false, enterAt: 8.8, arriveAt: 11.0, hops: 5 },
+  { kind: "fawn", startX: -4.0, endX: -2.75, startZ: 0.95, endZ: 0.85, groundOffset: -0.3, height: 1.82, mirror: false, enterAt: FACE_READY, arriveAt: 5.0, hops: 0 },
+  { kind: "rabbit", startX: 3.9, endX: 1.92, startZ: 1.3, endZ: 1.18, groundOffset: -0.26, height: 0.82, mirror: true, enterAt: FACE_READY, arriveAt: 4.8, hops: 5 },
+  { kind: "rabbit", startX: -3.9, endX: -1.82, startZ: 1.3, endZ: 1.18, groundOffset: -0.26, height: 0.84, mirror: false, enterAt: FACE_READY, arriveAt: 5.2, hops: 5 },
+  { kind: "fawn", startX: 4.0, endX: 2.85, startZ: 0.92, endZ: 0.82, groundOffset: -0.3, height: 1.74, mirror: true, enterAt: FACE_READY, arriveAt: 6.0, hops: 0 },
+  { kind: "squirrel", startX: 3.9, endX: 3.85, startZ: 1.32, endZ: 1.22, groundOffset: -0.3, height: 0.84, mirror: true, enterAt: FACE_READY, arriveAt: 6.0, hops: 6 },
+  { kind: "rabbit", startX: -3.9, endX: -3.78, startZ: 1.35, endZ: 1.25, groundOffset: -0.3, height: 0.8, mirror: false, enterAt: FACE_READY, arriveAt: 6.2, hops: 4 },
+  { kind: "rabbit", startX: 3.9, endX: 0.96, startZ: 1.45, endZ: 1.3, groundOffset: -0.22, height: 0.72, mirror: true, enterAt: FACE_READY, arriveAt: 6.6, hops: 5 },
+  { kind: "rabbit", startX: -3.9, endX: -0.88, startZ: 1.48, endZ: 1.32, groundOffset: -0.22, height: 0.72, mirror: false, enterAt: FACE_READY, arriveAt: 7.0, hops: 5 },
 ] as const;
 
 export function evaluateHeroButterflyProgress(t: number): {
@@ -241,13 +244,13 @@ export function evaluateHeroButterflyProgress(t: number): {
   hoverProgress: number;
   loopFade: number;
 } {
-  const enterProgress = smoothRange(t, 12.6, 14.3);
-  const loopFade = 1 - smoothRange(t, 17.72, STORY_DURATION);
+  const enterProgress = smoothRange(t, BUTTERFLIES_START + 1.2, FINALE_START - 0.7);
+  const loopFade = 1;
   return {
-    visible: t >= 12.5,
+    visible: t >= BUTTERFLIES_START + 1.2,
     enterProgress,
-    approachProgress: 0,
-    hoverProgress: 0,
+    approachProgress: smoothRange(t, FINALE_START, FINALE_START + 0.75),
+    hoverProgress: smoothRange(t, FINALE_START + 0.65, FINALE_START + 1),
     loopFade,
   };
 }

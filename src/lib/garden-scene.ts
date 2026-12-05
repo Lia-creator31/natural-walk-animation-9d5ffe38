@@ -11,11 +11,13 @@ import {
 import {
   ANIMAL_SPECS,
   STORY_DURATION,
+  BUTTERFLIES_START,
+  FINALE_START,
   WALK_DISTANCE,
   WALK_STEPS,
   STORY_SCENES,
   clamp01,
-  easeInOut,
+  easeOut,
   evaluateCameraState,
   evaluateCoupleState,
   evaluateWalkingVertex,
@@ -23,7 +25,6 @@ import {
   getSceneIndexAt,
   lerp,
   smoothRange,
-  wrapStoryTime,
   type AnimalEntranceSpec,
 } from "@/lib/story-timeline";
 
@@ -133,7 +134,7 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
     scene.add(m);
   });
 
-  // Scene 1 -> 2 actors: couple walks 8 steps facing forward, then stops and faces each other
+  // Scene 1 -> 2 actors: couple walks 6 steps facing forward, then stops and faces each other
   const walkingCouple = createCutoutCard(tex.coupleWalking, proc.shadow, ASPECT.coupleWalking, 3.54, 0.88);
   // Preserve the supplied characters, but articulate hips, knees and ankles
   // instead of translating one rigid photograph along the path.
@@ -236,14 +237,14 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
 
   // Blue morpho swarm entering in Scene 4 (left, right, and canopy)
   const blueConfigs: Array<[number, number, [number, number, number], [number, number, number]]> = [
-    [0.5, 11.2, [-7.2, 1.4, 1.2], [-2.2, 0.9, 1.2]],
-    [0.46, 11.45, [-6.8, 2.4, 0.5], [-1.5, 1.5, 1.8]],
-    [0.48, 11.7, [7.2, 1.8, 0.8], [2.1, 1.2, 1.4]],
-    [0.42, 11.95, [-5.5, 4.4, -1.0], [-0.9, 1.8, 0.8]],
-    [0.52, 12.15, [6.6, 2.9, 1.5], [1.6, 0.7, 2.1]],
-    [0.44, 12.35, [0.4, 5.2, -1.5], [0.2, 1.6, 1.5]],
-    [0.45, 12.55, [-7.0, 0.7, 2.4], [-2.8, 0.4, 2.4]],
-    [0.48, 12.75, [7.0, 1.0, 2.5], [2.6, 0.5, 2.5]],
+    [0.5, 7.0, [-7.2, 1.4, 1.2], [-2.2, 0.9, 1.2]],
+    [0.46, 7.25, [-6.8, 2.4, 0.5], [-1.5, 1.5, 1.8]],
+    [0.48, 7.5, [7.2, 1.8, 0.8], [2.1, 1.2, 1.4]],
+    [0.42, 7.75, [-5.5, 4.4, -1.0], [-0.9, 1.8, 0.8]],
+    [0.52, 7.95, [6.6, 2.9, 1.5], [1.6, 0.7, 2.1]],
+    [0.44, 8.15, [0.4, 5.2, -1.5], [0.2, 1.6, 1.5]],
+    [0.45, 8.35, [-7.0, 0.7, 2.4], [-2.8, 0.4, 2.4]],
+    [0.48, 8.55, [7.0, 1.0, 2.5], [2.6, 0.5, 2.5]],
   ];
   blueConfigs.forEach(([size, enterAt, spawn, center], i) => {
     if (reduced && i >= 4) return;
@@ -259,14 +260,14 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
   });
 
   // Supporting maroon-gold-blue butterflies descending from above the rose arch
-  addButterfly("red", 0.62, 12.9, [5.8, 4.6, -1.0], [1.8, 1.4, 1.2], [1.5, 0.65, 1.1], [0.42, 0.72, 0.48]);
-  addButterfly("red", 0.56, 13.3, [-5.6, 4.8, -0.8], [-1.7, 1.5, 1.0], [1.6, 0.6, 1.0], [0.38, 0.68, 0.52]);
+  addButterfly("red", 0.62, 8.7, [5.8, 4.6, -1.0], [1.8, 1.4, 1.2], [1.5, 0.65, 1.1], [0.42, 0.72, 0.48]);
+  addButterfly("red", 0.56, 9.1, [-5.6, 4.8, -0.8], [-1.7, 1.5, 1.0], [1.6, 0.6, 1.0], [0.38, 0.68, 0.52]);
 
   // Hero giant maroon-gold-blue butterfly for Scene 4 descent & Scene 5 full-frame finale
   const heroButterfly = addButterfly(
     "red",
     1.05,
-    12.6,
+    BUTTERFLIES_START + 1.2,
     [2.6, 5.5, -1.6],
     [0.2, 1.65, 1.4],
     [1.1, 0.45, 0.65],
@@ -458,7 +459,8 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
     last = now;
     liveClock += dt;
     if (playing) {
-      storyTime = wrapStoryTime(storyTime + dt);
+      storyTime = Math.min(STORY_DURATION, storyTime + dt);
+      if (storyTime >= STORY_DURATION) playing = false;
     }
     emitState();
 
@@ -481,7 +483,7 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
         (r.userData["base"] as number) * (0.72 + 0.28 * Math.sin(t * 0.65 + i * 1.7));
     });
 
-    // Scene 1 -> 2: Walking 8 steps forward, then stopping and turning face-to-face
+    // Scene 1 -> 2: Walking 6 steps forward, then stopping and turning face-to-face
     const coupleState = evaluateCoupleState(st);
     walkingCouple.holder.visible = coupleState.walkOpacity > 0.01;
     // The portrait background shows the path lower than its landscape crop.
@@ -516,18 +518,21 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
     // Scene 2 tail & Scene 3: woodland animals hop/walk in and gather around the bench
     for (const a of animals) {
       const { spec } = a;
-      if (st < spec.enterAt - 0.05) {
+      if (st < spec.enterAt) {
         a.card.holder.visible = false;
         continue;
       }
       a.card.holder.visible = true;
       const rawP = clamp01((st - spec.enterAt) / Math.max(0.1, spec.arriveAt - spec.enterAt));
-      const moveP = easeInOut(rawP);
-      const fadeIn = smoothRange(st, spec.enterAt, spec.enterAt + 0.45);
+      const moveP = easeOut(rawP);
+      const fadeIn = 1;
       a.card.material.opacity = fadeIn;
       if (a.card.shadowMaterial) a.card.shadowMaterial.opacity = fadeIn;
 
-      const x = lerp(spec.startX, spec.endX, moveP);
+      // Begin just inside the visible edges, including narrow portrait screens.
+      const edgeX = Math.max(0.5, (camera.position.z - spec.startZ) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * camera.aspect - 0.3);
+      const startX = Math.sign(spec.startX) * Math.min(Math.abs(spec.startX), edgeX);
+      const x = lerp(startX, spec.endX, moveP);
       const z = lerp(spec.startZ, spec.endZ, moveP);
       const baseY = GROUND + spec.groundOffset;
       const sign = spec.mirror ? -1 : 1;
@@ -611,22 +616,20 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
 
         const lensTarget = camera.position
           .clone()
-          .addScaledVector(fwd, 1.42)
+          .addScaledVector(fwd, 0.65)
           .add(new THREE.Vector3(0, -0.02, 0));
 
         if (heroProg.approachProgress > 0) {
           b.group.position.lerpVectors(swoopPos, lensTarget, heroProg.approachProgress);
           b.group.position.y += Math.sin(heroProg.approachProgress * Math.PI) * 0.42;
-          if (heroProg.hoverProgress > 0) {
-            b.group.position.y += Math.sin(t * 2.1) * 0.035;
-            b.group.position.x += Math.sin(t * 1.4) * 0.025;
-            flapSpeed = 4.6;
-          } else {
-            flapSpeed = 10.5;
-          }
+          flapSpeed = 10.5;
+          // Enlarge and open the wings until their opaque center covers any aspect ratio.
+          const coverScale = 1 + heroProg.hoverProgress * Math.max(12, camera.aspect * 12);
+          b.group.scale.setScalar(coverScale);
           faceWeight = heroProg.approachProgress;
         } else {
           b.group.position.copy(swoopPos);
+          b.group.scale.setScalar(1);
         }
         opacity = Math.min(1, heroProg.enterProgress * 2.2) * heroProg.loopFade;
       }
@@ -643,14 +646,14 @@ export function createGardenScene(container: HTMLElement, opts: GardenOptions = 
       b.flapPhase += dt * flapSpeed;
       const wingAngle =
         b.isHero && heroProg.hoverProgress > 0.1
-          ? 0.08 + 0.24 * Math.sin(b.flapPhase)
+          ? (1 - heroProg.hoverProgress) * (0.08 + 0.24 * Math.sin(b.flapPhase))
           : 0.4 + 0.72 * Math.sin(b.flapPhase);
       b.left.rotation.y = wingAngle;
       b.right.rotation.y = -wingAngle;
     }
 
     // Falling rose petals (richer drift once butterflies dance)
-    const petalBoost = 1 + smoothRange(st, 11.4, 15.0) * 0.45;
+    const petalBoost = 1 + smoothRange(st, BUTTERFLIES_START, FINALE_START) * 0.45;
     for (let i = 0; i < PETALS; i++) {
       const p = petalData[i]!;
       p.y -= p.speed * petalBoost * dt;
